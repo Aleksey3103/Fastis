@@ -165,6 +165,7 @@ open class FastisController<Value: FastisValue>: UIViewController, JTACMonthView
     private var viewConfigs: [IndexPath: DayCell.ViewConfig] = [:]
     private var privateMinimumDate: Date?
     private var privateMaximumDate: Date?
+    private var privateUnavailableDates: Set<Date> = []
     private var privateSelectMonthOnHeaderTap = false
     private var dayFormatter = DateFormatter()
     private var value: Value? {
@@ -247,9 +248,39 @@ open class FastisController<Value: FastisValue>: UIViewController, JTACMonthView
             self.privateMaximumDate = newValue?.endOfDay()
         }
     }
+
+    /**
+     Dates unavailable for selecting (typically loaded from server).
+
+     Set plain `Date` values and controller normalizes each date to start of day.
+     */
+    public var unavailableDates: [Date] {
+        get {
+            Array(self.privateUnavailableDates)
+        }
+        set {
+            self.privateUnavailableDates = Set(newValue.map { $0.startOfDay(in: self.config.calendar) })
+            self.reloadCalendarAvailability()
+        }
+    }
+
+    /**
+     Controls how unavailable dates are shown in calendar.
+     */
+    public var unavailableDateDisplayMode: FastisUnavailableDateDisplayMode = .disabled {
+        didSet {
+            self.reloadCalendarAvailability()
+        }
+    }
     
     public func updateMaximumDate(for picker: Bool) {
         currentValueView.updateMaximumDate(for: picker)
+    }
+
+    private func reloadCalendarAvailability() {
+        self.viewConfigs.removeAll()
+        guard self.isViewLoaded else { return }
+        self.calendarView.reloadData()
     }
 
     // MARK: - Lifecycle
@@ -397,6 +428,8 @@ open class FastisController<Value: FastisValue>: UIViewController, JTACMonthView
                 for: cellState,
                 minimumDate: self.privateMinimumDate,
                 maximumDate: self.privateMaximumDate,
+                unavailableDates: self.privateUnavailableDates,
+                unavailableDateDisplayMode: self.unavailableDateDisplayMode,
                 rangeValue: self.value as? FastisRange,
                 calendar: self.config.calendar
             )

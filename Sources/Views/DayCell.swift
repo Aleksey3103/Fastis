@@ -139,6 +139,8 @@ final class DayCell: JTACDayCell {
         for state: CellState,
         minimumDate: Date?,
         maximumDate: Date?,
+        unavailableDates: Set<Date>,
+        unavailableDateDisplayMode: FastisUnavailableDateDisplayMode,
         rangeValue: FastisRange?,
         calendar: Calendar
     ) -> ViewConfig {
@@ -195,6 +197,19 @@ final class DayCell: JTACDayCell {
         } else if let maximumDate, state.date > maximumDate.endOfDay() {
             config.isDateEnabled = false
             return config
+        }
+
+        let dateStartOfDay = state.date.startOfDay(in: calendar)
+        if unavailableDates.contains(dateStartOfDay) {
+            switch unavailableDateDisplayMode {
+            case .disabled:
+                config.isDateEnabled = false
+                return config
+            case .hidden:
+                config.dateLabelText = nil
+                config.isDateEnabled = false
+                return config
+            }
         }
 
         if state.isSelected {
@@ -400,4 +415,9 @@ public extension FastisConfig {
         public var customSelectionViewCornerRadius: CGFloat?
     }
 
+}
+
+public enum FastisUnavailableDateDisplayMode {
+    case disabled
+    case hidden
 }
