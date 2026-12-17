@@ -300,6 +300,18 @@ open class FastisController<Value: FastisValue>: UIViewController, JTACMonthView
         fatalError("init(coder:) has not been implemented")
     }
 
+    override public func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // The bar only holds a title and bar buttons. Without either it is just
+        // empty space above the dates, so hide it.
+        let item = self.navigationItem
+        let hasBarContent = !(item.title ?? "").isEmpty
+            || item.titleView != nil
+            || !(item.leftBarButtonItems ?? []).isEmpty
+            || !(item.rightBarButtonItems ?? []).isEmpty
+        self.navigationController?.setNavigationBarHidden(!hasBarContent, animated: false)
+    }
+
     override public func viewDidLoad() {
         super.viewDidLoad()
         self.configureUI()

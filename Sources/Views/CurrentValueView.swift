@@ -198,7 +198,7 @@ final class CurrentValueView<Value: FastisValue>: UIView {
             self.clearButton.centerYAnchor.constraint(equalTo: self.containerView.centerYAnchor)
         ])
         NSLayoutConstraint.activate([
-            self.label.topAnchor.constraint(equalTo: self.topAnchor, constant: self.config.insets.top + 50),
+            self.label.topAnchor.constraint(equalTo: self.topAnchor, constant: self.config.insets.top),
             self.label.bottomAnchor.constraint(equalTo: self.containerView.topAnchor, constant: -8), // Add a gap between label and container
             self.label.centerXAnchor.constraint(equalTo: self.centerXAnchor),
         ])
@@ -331,9 +331,9 @@ public extension FastisConfig {
         /**
          Insets of value view
          
-         Default value — `UIEdgeInsets(top: 8, left: 0, bottom: 24, right: 0)`
+         Default value — `UIEdgeInsets(top: 24, left: 0, bottom: 24, right: 0)`
          */
-        public var insets = UIEdgeInsets(top: 8, left: 0, bottom: 24, right: 0)
+        public var insets = UIEdgeInsets(top: 24, left: 0, bottom: 24, right: 0)
         
         /**
          Format of current value
