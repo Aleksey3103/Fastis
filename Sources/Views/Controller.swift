@@ -556,11 +556,9 @@ open class FastisController<Value: FastisValue>: UIViewController, JTACMonthView
         var startDate = dateFormatter.date(from: "2000 01 01")!
         var endDate = dateFormatter.date(from: "2030 12 01")!
 
-        if let maximumDate = self.privateMaximumDate,
-           let endOfNextMonth = self.config.calendar.date(byAdding: .month, value: 2, to: maximumDate)?
-           .endOfMonth(in: self.config.calendar)
-        {
-            endDate = endOfNextMonth
+        // Months after the one with the maximum date have nothing to select: don't show them.
+        if let maximumDate = self.privateMaximumDate {
+            endDate = maximumDate.endOfMonth(in: self.config.calendar)
         }
 
         if let minimumDate = self.privateMinimumDate,

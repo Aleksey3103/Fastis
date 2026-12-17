@@ -33,6 +33,31 @@ final class CurrentValueView<Value: FastisValue>: UIView {
         return button
     }()
     
+    /// Small title above the value in summary mode (`showsDatePickers == false`).
+    private lazy var captionLabel: UILabel = {
+        let label = UILabel()
+        label.text = self.config.captionText
+        label.font = self.config.captionFont
+        label.textColor = self.config.captionColor
+        label.translatesAutoresizingMaskIntoConstraints = false
+        return label
+    }()
+
+    /// Secondary text next to the value in summary mode, e.g. the number of days.
+    private lazy var detailLabel: UILabel = {
+        let label = UILabel()
+        label.font = self.config.detailFont
+        label.textColor = self.config.detailColor
+        label.setContentHuggingPriority(.required, for: .horizontal)
+        label.setContentCompressionResistancePriority(.required, for: .horizontal)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        return label
+    }()
+
+    private var isSummaryMode: Bool {
+        !self.config.showsDatePickers && Value.mode == .range
+    }
+
     private lazy var containerView: UIView = {
         let view = UIView()
         view.backgroundColor = .clear
@@ -183,6 +208,12 @@ final class CurrentValueView<Value: FastisValue>: UIView {
     }
     
     private func configureSubviews() {
+        if self.isSummaryMode {
+            self.addSubview(self.captionLabel)
+            self.addSubview(self.label)
+            self.addSubview(self.detailLabel)
+            return
+        }
         self.containerView.addSubview(self.label)
         self.containerView.addSubview(self.clearButton)
         self.addSubview(self.containerView)
@@ -190,7 +221,32 @@ final class CurrentValueView<Value: FastisValue>: UIView {
         self.addSubview(self.datePickerSecond)
     }
     
+    private func configureSummaryConstraints() {
+        let insets = self.config.insets
+        let spacing = self.config.summarySpacing
+        self.label.adjustsFontSizeToFitWidth = true
+        self.label.minimumScaleFactor = self.config.summaryMinimumScaleFactor
+        self.label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        NSLayoutConstraint.activate([
+            self.captionLabel.topAnchor.constraint(equalTo: self.topAnchor, constant: insets.top),
+            self.captionLabel.leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: insets.left),
+            self.captionLabel.trailingAnchor.constraint(lessThanOrEqualTo: self.trailingAnchor, constant: -insets.right),
+
+            self.label.topAnchor.constraint(equalTo: self.captionLabel.bottomAnchor, constant: spacing),
+            self.label.leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: insets.left),
+            self.label.bottomAnchor.constraint(equalTo: self.bottomAnchor, constant: -insets.bottom),
+
+            self.detailLabel.firstBaselineAnchor.constraint(equalTo: self.label.firstBaselineAnchor),
+            self.detailLabel.leadingAnchor.constraint(greaterThanOrEqualTo: self.label.trailingAnchor, constant: spacing * 2),
+            self.detailLabel.trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -insets.right)
+        ])
+    }
+
     private func configureConstraints() {
+        if self.isSummaryMode {
+            self.configureSummaryConstraints()
+            return
+        }
         NSLayoutConstraint.activate([
             self.clearButton.rightAnchor.constraint(equalTo: self.containerView.rightAnchor),
             self.clearButton.topAnchor.constraint(equalTo: self.containerView.topAnchor),
@@ -237,15 +293,19 @@ final class CurrentValueView<Value: FastisValue>: UIView {
             self.clearButton.alpha = 1
             self.clearButton.isUserInteractionEnabled = true
 
-            if value.onSameDay {
+            if let rangeText = self.config.rangeTextFormatter?(value) {
+                self.label.text = rangeText
+            } else if value.onSameDay {
                 self.label.text = self.dateFormatter.string(from: value.fromDate)
             } else {
                 self.label.text = self.dateFormatter.string(from: value.fromDate) + " – " + self.dateFormatter.string(from: value.toDate)
             }
+            self.detailLabel.text = self.config.detailTextFormatter?(value)
 
         } else {
 
             self.label.textColor = self.config.placeholderTextColor
+            self.detailLabel.text = nil
             self.clearButton.alpha = 0
             self.clearButton.isUserInteractionEnabled = false
 
@@ -335,6 +395,42 @@ public extension FastisConfig {
          */
         public var insets = UIEdgeInsets(top: 24, left: 0, bottom: 24, right: 0)
         
+        /**
+         Shows the two date fields for manual input. When `false` (range mode only),
+         the view shows `captionText`, the selected range as one line and `detailTextFormatter`'s text;
+         dates are then picked in the calendar.
+
+         Default value — `true`
+         */
+        public var showsDatePickers = true
+
+        /// Title above the range in summary mode. Default value — `nil`
+        public var captionText: String?
+
+        /// Default value — `.systemFont(ofSize: 13, weight: .semibold)`
+        public var captionFont: UIFont = .systemFont(ofSize: 13, weight: .semibold)
+
+        /// Default value — `.secondaryLabel`
+        public var captionColor: UIColor = .secondaryLabel
+
+        /// Text of a selected range; `nil` keeps the built-in "from – to" with `format`. Default value — `nil`
+        public var rangeTextFormatter: ((FastisRange) -> String)?
+
+        /// Secondary text next to the range in summary mode, e.g. the number of days. Default value — `nil`
+        public var detailTextFormatter: ((FastisRange) -> String?)?
+
+        /// Default value — `.systemFont(ofSize: 13)`
+        public var detailFont: UIFont = .systemFont(ofSize: 13)
+
+        /// Default value — `.secondaryLabel`
+        public var detailColor: UIColor = .secondaryLabel
+
+        /// Vertical gap between caption and range in summary mode. Default value — `4`
+        public var summarySpacing: CGFloat = 4
+
+        /// How far a long range may shrink to fit one line in summary mode. Default value — `0.6`
+        public var summaryMinimumScaleFactor: CGFloat = 0.6
+
         /**
          Format of current value
          

@@ -102,7 +102,9 @@ final class DayCell: JTACDayCell {
         ])
         NSLayoutConstraint.activate([
             self.leftRangeView.leftAnchor.constraint(equalTo: self.contentView.leftAnchor),
-            self.leftRangeView.rightAnchor.constraint(equalTo: self.contentView.centerXAnchor)
+            // Overlap the right half by 1pt: where the center falls on a fractional pixel
+            // the halves otherwise leave a visible hairline inside the range
+            self.leftRangeView.rightAnchor.constraint(equalTo: self.contentView.centerXAnchor, constant: 1)
         ])
         NSLayoutConstraint.activate([
             self.rightRangeView.leftAnchor.constraint(equalTo: self.contentView.centerXAnchor),
