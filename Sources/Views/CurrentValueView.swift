@@ -182,8 +182,10 @@ final class CurrentValueView<Value: FastisValue>: UIView {
             
             completion?(self.currentValue) // Notify completion handler
         } else {
-            label.text = "Invalid Range"
-            
+            // The end is before the start: say so instead of the range and its length.
+            label.text = self.config.invalidRangeText
+            label.textColor = self.config.invalidRangeTextColor ?? self.config.textColor
+            detailLabel.text = nil
         }
     }
     
@@ -536,6 +538,12 @@ public extension FastisConfig {
          Default value — `nil`
          */
         public var datePickerTintColor: UIColor?
+
+        /// Shown when the end date picked in the date fields is before the start. Default value — `"Invalid Range"`
+        public var invalidRangeText = "Invalid Range"
+
+        /// Color of `invalidRangeText`; `nil` uses `textColor`. Default value — `nil`
+        public var invalidRangeTextColor: UIColor?
 
         /// Vertical gap between caption and range in summary mode. Default value — `4`
         public var summarySpacing: CGFloat = 4
