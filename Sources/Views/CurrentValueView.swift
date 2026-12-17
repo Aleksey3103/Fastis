@@ -142,6 +142,7 @@ final class CurrentValueView<Value: FastisValue>: UIView {
 
     private lazy var datePickerFirst: UIDatePicker = {
         let picker = UIDatePicker()
+        picker.tintColor = self.config.datePickerTintColor
         picker.addTarget(self, action: #selector(datePickerValueChangedFirst(_:)), for: .valueChanged)
         picker.datePickerMode = .date
         picker.translatesAutoresizingMaskIntoConstraints = false
@@ -150,6 +151,7 @@ final class CurrentValueView<Value: FastisValue>: UIView {
 
     private lazy var datePickerSecond: UIDatePicker = {
         let picker = UIDatePicker()
+        picker.tintColor = self.config.datePickerTintColor
         picker.addTarget(self, action: #selector(datePickerValueChanged(_:)), for: .valueChanged)
         picker.datePickerMode = .date
         picker.translatesAutoresizingMaskIntoConstraints = false
@@ -526,6 +528,14 @@ public extension FastisConfig {
 
         /// Default value — `"Enter dates"`
         public var editButtonAccessibilityLabel = "Enter dates"
+
+        /**
+         Tint of the date fields and their pop-up calendar: the selected day, today and the
+         month arrow; `nil` keeps the system tint.
+
+         Default value — `nil`
+         */
+        public var datePickerTintColor: UIColor?
 
         /// Vertical gap between caption and range in summary mode. Default value — `4`
         public var summarySpacing: CGFloat = 4
