@@ -312,6 +312,54 @@ open class FastisController<Value: FastisValue>: UIViewController, JTACMonthView
         self.navigationController?.setNavigationBarHidden(!hasBarContent, animated: false)
     }
 
+    /// Set once the calendar has been scrolled to the initial month with its final insets.
+    private var didScrollToInitialMonth = false
+
+    override public func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        self.updateCalendarBottomInset()
+    }
+
+    override public func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // The calendar may finish its first layout only now.
+        self.updateCalendarBottomInset()
+    }
+
+    /**
+     Room under the last month: the done button floats over the bottom of the calendar, and the
+     last month has no months after it to fill the screen, so without it its last row hides
+     under the button and its header can't be scrolled up to the top.
+     */
+    private func updateCalendarBottomInset() {
+        let calendar = self.calendarView
+        calendar.layoutIfNeeded()
+        let sections = calendar.numberOfSections
+        guard calendar.bounds.height > 0, calendar.contentSize.height > 0, sections > 0 else { return }
+
+        var buttonsOverlap: CGFloat = 0
+        if !self.shortcuts.isEmpty, let buttonsFrame = self.shortcutContainerView.itemsFrame(in: self.view) {
+            buttonsOverlap = max(0, calendar.frame.maxY - buttonsFrame.minY)
+        }
+        var lastMonthRoom: CGFloat = 0
+        if let lastHeader = calendar.layoutAttributesForSupplementaryElement(
+            ofKind: UICollectionView.elementKindSectionHeader,
+            at: IndexPath(item: 0, section: sections - 1)
+        ) {
+            let lastMonthHeight = calendar.contentSize.height - lastHeader.frame.minY
+            lastMonthRoom = calendar.bounds.height - calendar.adjustedContentInset.top - lastMonthHeight
+        }
+        let bottomInset = max(buttonsOverlap, lastMonthRoom, 0)
+        if abs(calendar.contentInset.bottom - bottomInset) > 0.5 {
+            calendar.contentInset.bottom = bottomInset
+        }
+
+        guard !self.didScrollToInitialMonth else { return }
+        self.didScrollToInitialMonth = true
+        let initialDate = (self.value as? FastisRange)?.fromDate ?? (self.value as? Date) ?? Date()
+        calendar.scrollToHeaderForDate(initialDate)
+    }
+
     override public func viewDidLoad() {
         super.viewDidLoad()
         self.configureUI()
@@ -380,13 +428,13 @@ open class FastisController<Value: FastisValue>: UIViewController, JTACMonthView
     private func configureConstraints() {
         NSLayoutConstraint.activate([
             self.currentValueView.topAnchor.constraint(equalTo: self.view.safeAreaLayoutGuide.topAnchor),
-            self.currentValueView.leftAnchor.constraint(equalTo: self.view.leftAnchor, constant: 12),
-            self.currentValueView.rightAnchor.constraint(equalTo: self.view.rightAnchor, constant: -12)
+            self.currentValueView.leftAnchor.constraint(equalTo: self.view.leftAnchor, constant: self.appearance.horizontalInset),
+            self.currentValueView.rightAnchor.constraint(equalTo: self.view.rightAnchor, constant: -self.appearance.horizontalInset)
         ])
         NSLayoutConstraint.activate([
             self.weekView.topAnchor.constraint(equalTo: self.currentValueView.bottomAnchor),
-            self.weekView.leftAnchor.constraint(equalTo: self.view.leftAnchor, constant: 12),
-            self.weekView.rightAnchor.constraint(equalTo: self.view.rightAnchor, constant: -12)
+            self.weekView.leftAnchor.constraint(equalTo: self.view.leftAnchor, constant: self.appearance.horizontalInset),
+            self.weekView.rightAnchor.constraint(equalTo: self.view.rightAnchor, constant: -self.appearance.horizontalInset)
         ])
         if !self.shortcuts.isEmpty {
             NSLayoutConstraint.activate([
@@ -397,8 +445,8 @@ open class FastisController<Value: FastisValue>: UIViewController, JTACMonthView
         }
         NSLayoutConstraint.activate([
             self.calendarView.topAnchor.constraint(equalTo: self.weekView.bottomAnchor),
-            self.calendarView.leftAnchor.constraint(equalTo: self.view.leftAnchor, constant: 16),
-            self.calendarView.rightAnchor.constraint(equalTo: self.view.rightAnchor, constant: -16)
+            self.calendarView.leftAnchor.constraint(equalTo: self.view.leftAnchor, constant: self.appearance.horizontalInset),
+            self.calendarView.rightAnchor.constraint(equalTo: self.view.rightAnchor, constant: -self.appearance.horizontalInset)
         ])
         if !self.shortcuts.isEmpty {
             NSLayoutConstraint.activate([
@@ -741,6 +789,13 @@ public extension FastisConfig {
 
          Default value — `"Cancel"`
          */
+        /**
+         Side margin of the value view, week day names and the calendar
+
+         Default value — `16`
+         */
+        public var horizontalInset: CGFloat = 16
+
         public var cancelButtonTitle = "Cancel"
 
         /**

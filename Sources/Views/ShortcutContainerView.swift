@@ -67,6 +67,13 @@ final class ShortcutContainerView<Value: FastisValue>: UIView {
 
     // MARK: - Configuration
 
+    /// Frame of the visible buttons in `view`'s coordinates; the stack itself is taller than they are.
+    func itemsFrame(in view: UIView) -> CGRect? {
+        let frames = self.stackView.arrangedSubviews.map { $0.convert($0.bounds, to: view) }
+        guard let first = frames.first else { return nil }
+        return frames.dropFirst().reduce(first) { $0.union($1) }
+    }
+
     func configureUI() {
         self.backgroundColor = .clear
         self.itemConfig.backgroundColor = UIColor(red: 7/255, green: 144/255, blue: 107/255, alpha: 1.0)

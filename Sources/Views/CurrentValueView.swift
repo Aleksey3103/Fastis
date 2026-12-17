@@ -75,7 +75,19 @@ final class CurrentValueView<Value: FastisValue>: UIView {
 
     /// The same two date fields as in the default mode, folded under the range until asked for.
     private lazy var datePickersRow: UIStackView = {
-        let stack = UIStackView(arrangedSubviews: [self.datePickerFirst, self.datePickerSecond])
+        // Compact date pickers keep their own width; center each one in its half.
+        let halves = [self.datePickerFirst, self.datePickerSecond].map { picker -> UIView in
+            let half = UIView()
+            half.addSubview(picker)
+            NSLayoutConstraint.activate([
+                picker.centerXAnchor.constraint(equalTo: half.centerXAnchor),
+                picker.leadingAnchor.constraint(greaterThanOrEqualTo: half.leadingAnchor),
+                picker.topAnchor.constraint(equalTo: half.topAnchor),
+                picker.bottomAnchor.constraint(equalTo: half.bottomAnchor)
+            ])
+            return half
+        }
+        let stack = UIStackView(arrangedSubviews: halves)
         stack.axis = .horizontal
         stack.distribution = .fillEqually
         stack.spacing = self.config.summarySpacing * 2
