@@ -54,6 +54,48 @@ final class CurrentValueView<Value: FastisValue>: UIView {
         return label
     }()
 
+    /// Shows or hides the date fields under the one-line range in summary mode.
+    private lazy var editButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.setImage(self.config.editButtonImage, for: .normal)
+        button.tintColor = self.config.captionColor
+        button.accessibilityLabel = self.config.editButtonAccessibilityLabel
+        button.addTarget(self, action: #selector(CurrentValueView.toggleDatePickers), for: .touchUpInside)
+        button.setContentHuggingPriority(.required, for: .horizontal)
+        button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        return button
+    }()
+
+    private lazy var summaryHeaderView: UIView = {
+        let view = UIView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        return view
+    }()
+
+    /// The same two date fields as in the default mode, folded under the range until asked for.
+    private lazy var datePickersRow: UIStackView = {
+        let stack = UIStackView(arrangedSubviews: [self.datePickerFirst, self.datePickerSecond])
+        stack.axis = .horizontal
+        stack.distribution = .fillEqually
+        stack.spacing = self.config.summarySpacing * 2
+        stack.isHidden = true
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        return stack
+    }()
+
+    private lazy var summaryStack: UIStackView = {
+        let stack = UIStackView(arrangedSubviews: [self.summaryHeaderView, self.datePickersRow])
+        stack.axis = .vertical
+        stack.spacing = self.config.summarySpacing * 3
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        return stack
+    }()
+
+    private var hasEditButton: Bool {
+        self.config.editButtonImage != nil
+    }
+
     private var isSummaryMode: Bool {
         !self.config.showsDatePickers && Value.mode == .range
     }
@@ -209,9 +251,13 @@ final class CurrentValueView<Value: FastisValue>: UIView {
     
     private func configureSubviews() {
         if self.isSummaryMode {
-            self.addSubview(self.captionLabel)
-            self.addSubview(self.label)
-            self.addSubview(self.detailLabel)
+            self.summaryHeaderView.addSubview(self.captionLabel)
+            self.summaryHeaderView.addSubview(self.label)
+            self.summaryHeaderView.addSubview(self.detailLabel)
+            if self.hasEditButton {
+                self.summaryHeaderView.addSubview(self.editButton)
+            }
+            self.addSubview(self.summaryStack)
             return
         }
         self.containerView.addSubview(self.label)
@@ -224,22 +270,52 @@ final class CurrentValueView<Value: FastisValue>: UIView {
     private func configureSummaryConstraints() {
         let insets = self.config.insets
         let spacing = self.config.summarySpacing
+        let header = self.summaryHeaderView
         self.label.adjustsFontSizeToFitWidth = true
         self.label.minimumScaleFactor = self.config.summaryMinimumScaleFactor
         self.label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+        // Right edge of the range line: the edit button when there is one, else the view.
+        let trailingAnchor = self.hasEditButton ? self.editButton.leadingAnchor : header.trailingAnchor
+        let trailingGap = self.hasEditButton ? spacing * 2 : 0
+
         NSLayoutConstraint.activate([
-            self.captionLabel.topAnchor.constraint(equalTo: self.topAnchor, constant: insets.top),
-            self.captionLabel.leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: insets.left),
-            self.captionLabel.trailingAnchor.constraint(lessThanOrEqualTo: self.trailingAnchor, constant: -insets.right),
+            self.summaryStack.topAnchor.constraint(equalTo: self.topAnchor, constant: insets.top),
+            self.summaryStack.leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: insets.left),
+            self.summaryStack.trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -insets.right),
+            self.summaryStack.bottomAnchor.constraint(equalTo: self.bottomAnchor, constant: -insets.bottom),
+
+            self.captionLabel.topAnchor.constraint(equalTo: header.topAnchor),
+            self.captionLabel.leadingAnchor.constraint(equalTo: header.leadingAnchor),
+            self.captionLabel.trailingAnchor.constraint(lessThanOrEqualTo: header.trailingAnchor),
 
             self.label.topAnchor.constraint(equalTo: self.captionLabel.bottomAnchor, constant: spacing),
-            self.label.leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: insets.left),
-            self.label.bottomAnchor.constraint(equalTo: self.bottomAnchor, constant: -insets.bottom),
+            self.label.leadingAnchor.constraint(equalTo: header.leadingAnchor),
+            self.label.bottomAnchor.constraint(equalTo: header.bottomAnchor),
 
             self.detailLabel.firstBaselineAnchor.constraint(equalTo: self.label.firstBaselineAnchor),
             self.detailLabel.leadingAnchor.constraint(greaterThanOrEqualTo: self.label.trailingAnchor, constant: spacing * 2),
-            self.detailLabel.trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -insets.right)
+            self.detailLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -trailingGap)
         ])
+        if self.hasEditButton {
+            NSLayoutConstraint.activate([
+                self.editButton.centerYAnchor.constraint(equalTo: self.label.centerYAnchor),
+                self.editButton.trailingAnchor.constraint(equalTo: header.trailingAnchor)
+            ])
+        }
+    }
+
+    @objc
+    private func toggleDatePickers() {
+        let show = self.datePickersRow.isHidden
+        self.editButton.setImage(show ? self.config.editButtonActiveImage : self.config.editButtonImage, for: .normal)
+        // Animate the whole screen: the calendar below moves with this view's height.
+        let root = self.window ?? self.superview
+        UIView.animate(withDuration: 0.25) {
+            self.datePickersRow.isHidden = !show
+            self.datePickersRow.alpha = show ? 1 : 0
+            root?.layoutIfNeeded()
+        }
     }
 
     private func configureConstraints() {
@@ -424,6 +500,20 @@ public extension FastisConfig {
 
         /// Default value — `.secondaryLabel`
         public var detailColor: UIColor = .secondaryLabel
+
+        /**
+         Icon of the button that shows the date fields under the range in summary mode;
+         `nil` hides the button.
+
+         Default value — `UIImage(systemName: "pencil")`
+         */
+        public var editButtonImage: UIImage? = UIImage(systemName: "pencil")
+
+        /// Icon of that button while the date fields are shown. Default value — `UIImage(systemName: "calendar")`
+        public var editButtonActiveImage: UIImage? = UIImage(systemName: "calendar")
+
+        /// Default value — `"Enter dates"`
+        public var editButtonAccessibilityLabel = "Enter dates"
 
         /// Vertical gap between caption and range in summary mode. Default value — `4`
         public var summarySpacing: CGFloat = 4
