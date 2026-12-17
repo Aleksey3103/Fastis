@@ -401,7 +401,6 @@ open class FastisController<Value: FastisValue>: UIViewController, JTACMonthView
     }
 
     private func configureInitialState() {
-        self.initialValue = nil
         if let initialValue = self.initialValue {
             self.value = initialValue
             if let date = initialValue as? Date {

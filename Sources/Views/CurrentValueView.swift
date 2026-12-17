@@ -107,6 +107,10 @@ final class CurrentValueView<Value: FastisValue>: UIView {
     }
     
     func updateDatePickersWithSelectedRange(dateFastis: FastisRange) {
+        // Keep the stored bounds in sync with the pickers: changing only one picker
+        // must not pair it with a stale (today's) date for the other bound.
+        fromDate = dateFastis.fromDate
+        toDate = dateFastis.toDate
         datePickerFirst.date = dateFastis.fromDate
         datePickerSecond.date = dateFastis.toDate
     }
