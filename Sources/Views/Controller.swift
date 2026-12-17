@@ -327,9 +327,8 @@ open class FastisController<Value: FastisValue>: UIViewController, JTACMonthView
     }
 
     /**
-     Room under the last month: the done button floats over the bottom of the calendar, and the
-     last month has no months after it to fill the screen, so without it its last row hides
-     under the button and its header can't be scrolled up to the top.
+     Room under the last month: it has no months after it to fill the calendar's height,
+     so without this its header can't be scrolled up to the top.
      */
     private func updateCalendarBottomInset() {
         let calendar = self.calendarView
@@ -337,10 +336,6 @@ open class FastisController<Value: FastisValue>: UIViewController, JTACMonthView
         let sections = calendar.numberOfSections
         guard calendar.bounds.height > 0, calendar.contentSize.height > 0, sections > 0 else { return }
 
-        var buttonsOverlap: CGFloat = 0
-        if !self.shortcuts.isEmpty, let buttonsFrame = self.shortcutContainerView.itemsFrame(in: self.view) {
-            buttonsOverlap = max(0, calendar.frame.maxY - buttonsFrame.minY)
-        }
         var lastMonthRoom: CGFloat = 0
         if let lastHeader = calendar.layoutAttributesForSupplementaryElement(
             ofKind: UICollectionView.elementKindSectionHeader,
@@ -349,7 +344,7 @@ open class FastisController<Value: FastisValue>: UIViewController, JTACMonthView
             let lastMonthHeight = calendar.contentSize.height - lastHeader.frame.minY
             lastMonthRoom = calendar.bounds.height - calendar.adjustedContentInset.top - lastMonthHeight
         }
-        let bottomInset = max(buttonsOverlap, lastMonthRoom, 0)
+        let bottomInset = max(lastMonthRoom, 0)
         if abs(calendar.contentInset.bottom - bottomInset) > 0.5 {
             calendar.contentInset.bottom = bottomInset
         }

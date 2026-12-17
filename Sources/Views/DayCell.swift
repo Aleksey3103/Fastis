@@ -47,6 +47,13 @@ final class DayCell: JTACDayCell {
 
     private var config: FastisConfig.DayCell = FastisConfig.default.dayCell
     private var rangeViewTopAnchorConstraints: [NSLayoutConstraint] = []
+
+    /// Where the left half of the range ends and the right one starts, from the cell's left edge.
+    /// Kept on a whole screen pixel: halves meeting inside a pixel leave a lighter hairline there.
+    private lazy var rangeSplitConstraints: [NSLayoutConstraint] = [
+        self.leftRangeView.rightAnchor.constraint(equalTo: self.contentView.leftAnchor),
+        self.rightRangeView.leftAnchor.constraint(equalTo: self.contentView.leftAnchor)
+    ]
     private var rangeViewBottomAnchorConstraints: [NSLayoutConstraint] = []
 
     // MARK: - Lifecycle
@@ -84,6 +91,28 @@ final class DayCell: JTACDayCell {
         self.rangeViewBottomAnchorConstraints.forEach({ $0.constant = -config.rangedBackgroundViewVerticalInset })
     }
 
+    override func layoutSubviews() {
+        // Before super, so this pass already lays the halves out at the new split.
+        self.updateRangeSplit()
+        super.layoutSubviews()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        // The position on the screen is only known in a window.
+        self.setNeedsLayout()
+    }
+
+    private func updateRangeSplit() {
+        let scale = self.window?.screen.scale ?? self.traitCollection.displayScale
+        let originX = self.convert(CGPoint.zero, to: nil).x
+        // The cell's center on the screen, rounded to a pixel, back in the cell's coordinates.
+        let split = ((originX + self.bounds.width / 2) * scale).rounded() / scale - originX
+        for constraint in self.rangeSplitConstraints where abs(constraint.constant - split) > .ulpOfOne {
+            constraint.constant = split
+        }
+    }
+
     public func configureSubviews() {
         self.contentView.addSubview(self.leftRangeView)
         self.contentView.addSubview(self.rightRangeView)
@@ -102,12 +131,10 @@ final class DayCell: JTACDayCell {
         ])
         NSLayoutConstraint.activate([
             self.leftRangeView.leftAnchor.constraint(equalTo: self.contentView.leftAnchor),
-            // Overlap the right half by 1pt: where the center falls on a fractional pixel
-            // the halves otherwise leave a visible hairline inside the range
-            self.leftRangeView.rightAnchor.constraint(equalTo: self.contentView.centerXAnchor, constant: 1)
+            self.rangeSplitConstraints[0]
         ])
         NSLayoutConstraint.activate([
-            self.rightRangeView.leftAnchor.constraint(equalTo: self.contentView.centerXAnchor),
+            self.rangeSplitConstraints[1],
             // Add small offset to prevent spacing between cells
             self.rightRangeView.rightAnchor.constraint(equalTo: self.contentView.rightAnchor, constant: 1)
         ])
