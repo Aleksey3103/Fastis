@@ -102,6 +102,7 @@ open class FastisController<Value: FastisValue>: UIViewController, JTACMonthView
         monthView.minimumInteritemSpacing = 0
         monthView.showsVerticalScrollIndicator = false
         monthView.cellSize = 46
+        monthView.isPrefetchingEnabled = false
         monthView.allowsMultipleSelection = Value.mode == .range
         monthView.allowsRangedSelection = true
         monthView.rangeSelectionMode = .continuous
