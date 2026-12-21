@@ -575,15 +575,10 @@ open class FastisController<Value: FastisValue>: UIViewController, JTACMonthView
 
     private func selectRange(_ range: FastisRange, in calendar: JTACMonthView) {
         calendar.deselectAllDates(triggerSelectionDelegate: false)
-        calendar.selectDates(
-            from: range.fromDate,
-            to: range.toDate,
-            triggerSelectionDelegate: true,
-            keepSelectionIfMultiSelectionAllowed: false
-        )
+        self.viewConfigs.removeAll()
         calendar.visibleDates { segment in
             UIView.performWithoutAnimation {
-                calendar.reloadItems(at: (segment.outdates + segment.indates).map(\.indexPath))
+                calendar.reloadItems(at: (segment.monthDates + segment.outdates + segment.indates).map(\.indexPath))
             }
         }
     }

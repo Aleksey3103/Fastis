@@ -241,9 +241,14 @@ final class DayCell: JTACDayCell {
             }
         }
 
-        if state.isSelected {
+        let selectedPosition: SelectionRangePosition? = {
+            if let rangeValue {
+                return Self.rangePosition(of: dateStartOfDay, in: rangeValue, calendar: calendar)
+            }
+            return state.isSelected ? state.selectedPosition() : nil
+        }()
 
-            let position = state.selectedPosition()
+        if let position = selectedPosition {
 
             switch position {
 
@@ -287,6 +292,22 @@ final class DayCell: JTACDayCell {
         }
 
         return config
+    }
+
+    private static func rangePosition(of day: Date, in range: FastisRange, calendar: Calendar) -> SelectionRangePosition? {
+        let from = range.fromDate.startOfDay(in: calendar)
+        let to = range.toDate.startOfDay(in: calendar)
+        guard day >= from, day <= to else { return nil }
+        switch (day == from, day == to) {
+        case (true, true):
+            return .full
+        case (true, false):
+            return .left
+        case (false, true):
+            return .right
+        case (false, false):
+            return .middle
+        }
     }
 
     enum RangeSideState {
